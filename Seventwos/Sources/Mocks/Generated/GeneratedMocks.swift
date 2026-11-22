@@ -14253,6 +14253,499 @@ nonisolated class UserNotificationCenterMock: UserNotificationCenterProtocol, @u
         }
     }
 }
+nonisolated class UserSessionManagerMock: UserSessionManagerProtocol, @unchecked Sendable {
+    nonisolated(unsafe) var userIDs: [String] = []
+    var sessionsPublisher: CurrentValuePublisher<[UserSessionProtocol], Never> {
+        get { return underlyingSessionsPublisher }
+        set(value) { underlyingSessionsPublisher = value }
+    }
+    nonisolated(unsafe) var underlyingSessionsPublisher: CurrentValuePublisher<[UserSessionProtocol], Never>!
+    nonisolated(unsafe) var activeSession: UserSessionProtocol?
+    var callbacksPublisher: AnyPublisher<UserSessionManagerCallback, Never> {
+        get { return underlyingCallbacksPublisher }
+        set(value) { underlyingCallbacksPublisher = value }
+    }
+    nonisolated(unsafe) var underlyingCallbacksPublisher: AnyPublisher<UserSessionManagerCallback, Never>!
+    var clientSessionDelegate: ClientSessionDelegate {
+        get { return underlyingClientSessionDelegate }
+        set(value) { underlyingClientSessionDelegate = value }
+    }
+    nonisolated(unsafe) var underlyingClientSessionDelegate: ClientSessionDelegate!
+    var isSearchBackfillRunning: Bool {
+        get { return underlyingIsSearchBackfillRunning }
+        set(value) { underlyingIsSearchBackfillRunning = value }
+    }
+    nonisolated(unsafe) var underlyingIsSearchBackfillRunning: Bool!
+
+    //MARK: - session
+
+    private let sessionForCallsCountLock = NSLock()
+    private nonisolated(unsafe) var sessionForUnderlyingCallsCount = 0
+    var sessionForCallsCount: Int {
+        get { sessionForCallsCountLock.withLock { sessionForUnderlyingCallsCount } }
+        set { sessionForCallsCountLock.withLock { sessionForUnderlyingCallsCount = newValue } }
+    }
+    var sessionForCalled: Bool {
+        return sessionForCallsCount > 0
+    }
+    private let sessionForReceivedUserIDLock = NSLock()
+    private nonisolated(unsafe) var sessionForUnderlyingReceivedUserID: String?
+    var sessionForReceivedUserID: String? {
+        get { sessionForReceivedUserIDLock.withLock { sessionForUnderlyingReceivedUserID } }
+        set { sessionForReceivedUserIDLock.withLock { sessionForUnderlyingReceivedUserID = newValue } }
+    }
+    private let sessionForReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var sessionForUnderlyingReceivedInvocations: [String] = []
+    var sessionForReceivedInvocations: [String] {
+        get { sessionForReceivedInvocationsLock.withLock { sessionForUnderlyingReceivedInvocations } }
+        set { sessionForReceivedInvocationsLock.withLock { sessionForUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let sessionForReturnValueLock = NSLock()
+    private nonisolated(unsafe) var sessionForUnderlyingReturnValue: UserSessionProtocol?
+    var sessionForReturnValue: UserSessionProtocol? {
+        get { sessionForReturnValueLock.withLock { sessionForUnderlyingReturnValue } }
+        set { sessionForReturnValueLock.withLock { sessionForUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var sessionForClosure: ((String) -> UserSessionProtocol?)?
+
+    func session(for userID: String) -> UserSessionProtocol? {
+        sessionForCallsCountLock.withLock { sessionForUnderlyingCallsCount += 1 }
+        sessionForReceivedUserID = userID
+        sessionForReceivedInvocationsLock.withLock { sessionForUnderlyingReceivedInvocations.append(userID) }
+        if let sessionForClosure = sessionForClosure {
+            return sessionForClosure(userID)
+        } else {
+            return sessionForReturnValue
+        }
+    }
+    //MARK: - restoreSessions
+
+    private let restoreSessionsCallsCountLock = NSLock()
+    private nonisolated(unsafe) var restoreSessionsUnderlyingCallsCount = 0
+    var restoreSessionsCallsCount: Int {
+        get { restoreSessionsCallsCountLock.withLock { restoreSessionsUnderlyingCallsCount } }
+        set { restoreSessionsCallsCountLock.withLock { restoreSessionsUnderlyingCallsCount = newValue } }
+    }
+    var restoreSessionsCalled: Bool {
+        return restoreSessionsCallsCount > 0
+    }
+    nonisolated(unsafe) var restoreSessionsClosure: (() async -> Void)?
+
+    @concurrent func restoreSessions() async {
+        restoreSessionsCallsCountLock.withLock { restoreSessionsUnderlyingCallsCount += 1 }
+        await restoreSessionsClosure?()
+    }
+    //MARK: - clearCaches
+
+    private let clearCachesUserIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var clearCachesUserIDUnderlyingCallsCount = 0
+    var clearCachesUserIDCallsCount: Int {
+        get { clearCachesUserIDCallsCountLock.withLock { clearCachesUserIDUnderlyingCallsCount } }
+        set { clearCachesUserIDCallsCountLock.withLock { clearCachesUserIDUnderlyingCallsCount = newValue } }
+    }
+    var clearCachesUserIDCalled: Bool {
+        return clearCachesUserIDCallsCount > 0
+    }
+    private let clearCachesUserIDReceivedUserIDLock = NSLock()
+    private nonisolated(unsafe) var clearCachesUserIDUnderlyingReceivedUserID: String?
+    var clearCachesUserIDReceivedUserID: String? {
+        get { clearCachesUserIDReceivedUserIDLock.withLock { clearCachesUserIDUnderlyingReceivedUserID } }
+        set { clearCachesUserIDReceivedUserIDLock.withLock { clearCachesUserIDUnderlyingReceivedUserID = newValue } }
+    }
+    private let clearCachesUserIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var clearCachesUserIDUnderlyingReceivedInvocations: [String] = []
+    var clearCachesUserIDReceivedInvocations: [String] {
+        get { clearCachesUserIDReceivedInvocationsLock.withLock { clearCachesUserIDUnderlyingReceivedInvocations } }
+        set { clearCachesUserIDReceivedInvocationsLock.withLock { clearCachesUserIDUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var clearCachesUserIDClosure: ((String) async -> Void)?
+
+    @concurrent func clearCaches(userID: String) async {
+        clearCachesUserIDCallsCountLock.withLock { clearCachesUserIDUnderlyingCallsCount += 1 }
+        clearCachesUserIDReceivedUserID = userID
+        clearCachesUserIDReceivedInvocationsLock.withLock { clearCachesUserIDUnderlyingReceivedInvocations.append(userID) }
+        await clearCachesUserIDClosure?(userID)
+    }
+    //MARK: - userSession
+
+    private let userSessionForSessionDirectoriesPassphraseCallsCountLock = NSLock()
+    private nonisolated(unsafe) var userSessionForSessionDirectoriesPassphraseUnderlyingCallsCount = 0
+    var userSessionForSessionDirectoriesPassphraseCallsCount: Int {
+        get { userSessionForSessionDirectoriesPassphraseCallsCountLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingCallsCount } }
+        set { userSessionForSessionDirectoriesPassphraseCallsCountLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingCallsCount = newValue } }
+    }
+    var userSessionForSessionDirectoriesPassphraseCalled: Bool {
+        return userSessionForSessionDirectoriesPassphraseCallsCount > 0
+    }
+    private let userSessionForSessionDirectoriesPassphraseReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var userSessionForSessionDirectoriesPassphraseUnderlyingReceivedArguments: (client: ClientProtocol, sessionDirectories: SessionDirectories, passphrase: Data)?
+    var userSessionForSessionDirectoriesPassphraseReceivedArguments: (client: ClientProtocol, sessionDirectories: SessionDirectories, passphrase: Data)? {
+        get { userSessionForSessionDirectoriesPassphraseReceivedArgumentsLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReceivedArguments } }
+        set { userSessionForSessionDirectoriesPassphraseReceivedArgumentsLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReceivedArguments = newValue } }
+    }
+    private let userSessionForSessionDirectoriesPassphraseReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var userSessionForSessionDirectoriesPassphraseUnderlyingReceivedInvocations: [(client: ClientProtocol, sessionDirectories: SessionDirectories, passphrase: Data)] = []
+    var userSessionForSessionDirectoriesPassphraseReceivedInvocations: [(client: ClientProtocol, sessionDirectories: SessionDirectories, passphrase: Data)] {
+        get { userSessionForSessionDirectoriesPassphraseReceivedInvocationsLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReceivedInvocations } }
+        set { userSessionForSessionDirectoriesPassphraseReceivedInvocationsLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let userSessionForSessionDirectoriesPassphraseReturnValueLock = NSLock()
+    private nonisolated(unsafe) var userSessionForSessionDirectoriesPassphraseUnderlyingReturnValue: Result<UserSessionProtocol, UserSessionStoreError>!
+    var userSessionForSessionDirectoriesPassphraseReturnValue: Result<UserSessionProtocol, UserSessionStoreError>! {
+        get { userSessionForSessionDirectoriesPassphraseReturnValueLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReturnValue } }
+        set { userSessionForSessionDirectoriesPassphraseReturnValueLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var userSessionForSessionDirectoriesPassphraseClosure: ((ClientProtocol, SessionDirectories, Data) async -> Result<UserSessionProtocol, UserSessionStoreError>)?
+
+    @concurrent func userSession(for client: ClientProtocol, sessionDirectories: SessionDirectories, passphrase: Data) async -> Result<UserSessionProtocol, UserSessionStoreError> {
+        userSessionForSessionDirectoriesPassphraseCallsCountLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingCallsCount += 1 }
+        userSessionForSessionDirectoriesPassphraseReceivedArguments = (client: client, sessionDirectories: sessionDirectories, passphrase: passphrase)
+        userSessionForSessionDirectoriesPassphraseReceivedInvocationsLock.withLock { userSessionForSessionDirectoriesPassphraseUnderlyingReceivedInvocations.append((client: client, sessionDirectories: sessionDirectories, passphrase: passphrase)) }
+        if let userSessionForSessionDirectoriesPassphraseClosure = userSessionForSessionDirectoriesPassphraseClosure {
+            return await userSessionForSessionDirectoriesPassphraseClosure(client, sessionDirectories, passphrase)
+        } else {
+            return userSessionForSessionDirectoriesPassphraseReturnValue
+        }
+    }
+    //MARK: - addNewSession
+
+    private let addNewSessionCallsCountLock = NSLock()
+    private nonisolated(unsafe) var addNewSessionUnderlyingCallsCount = 0
+    var addNewSessionCallsCount: Int {
+        get { addNewSessionCallsCountLock.withLock { addNewSessionUnderlyingCallsCount } }
+        set { addNewSessionCallsCountLock.withLock { addNewSessionUnderlyingCallsCount = newValue } }
+    }
+    var addNewSessionCalled: Bool {
+        return addNewSessionCallsCount > 0
+    }
+    private let addNewSessionReceivedUserSessionLock = NSLock()
+    private nonisolated(unsafe) var addNewSessionUnderlyingReceivedUserSession: UserSessionProtocol?
+    var addNewSessionReceivedUserSession: UserSessionProtocol? {
+        get { addNewSessionReceivedUserSessionLock.withLock { addNewSessionUnderlyingReceivedUserSession } }
+        set { addNewSessionReceivedUserSessionLock.withLock { addNewSessionUnderlyingReceivedUserSession = newValue } }
+    }
+    private let addNewSessionReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var addNewSessionUnderlyingReceivedInvocations: [UserSessionProtocol] = []
+    var addNewSessionReceivedInvocations: [UserSessionProtocol] {
+        get { addNewSessionReceivedInvocationsLock.withLock { addNewSessionUnderlyingReceivedInvocations } }
+        set { addNewSessionReceivedInvocationsLock.withLock { addNewSessionUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var addNewSessionClosure: ((UserSessionProtocol) -> Void)?
+
+    func addNewSession(_ userSession: UserSessionProtocol) {
+        addNewSessionCallsCountLock.withLock { addNewSessionUnderlyingCallsCount += 1 }
+        addNewSessionReceivedUserSession = userSession
+        addNewSessionReceivedInvocationsLock.withLock { addNewSessionUnderlyingReceivedInvocations.append(userSession) }
+        addNewSessionClosure?(userSession)
+    }
+    //MARK: - selectAccount
+
+    private let selectAccountUserIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var selectAccountUserIDUnderlyingCallsCount = 0
+    var selectAccountUserIDCallsCount: Int {
+        get { selectAccountUserIDCallsCountLock.withLock { selectAccountUserIDUnderlyingCallsCount } }
+        set { selectAccountUserIDCallsCountLock.withLock { selectAccountUserIDUnderlyingCallsCount = newValue } }
+    }
+    var selectAccountUserIDCalled: Bool {
+        return selectAccountUserIDCallsCount > 0
+    }
+    private let selectAccountUserIDReceivedUserIDLock = NSLock()
+    private nonisolated(unsafe) var selectAccountUserIDUnderlyingReceivedUserID: String?
+    var selectAccountUserIDReceivedUserID: String? {
+        get { selectAccountUserIDReceivedUserIDLock.withLock { selectAccountUserIDUnderlyingReceivedUserID } }
+        set { selectAccountUserIDReceivedUserIDLock.withLock { selectAccountUserIDUnderlyingReceivedUserID = newValue } }
+    }
+    private let selectAccountUserIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var selectAccountUserIDUnderlyingReceivedInvocations: [String] = []
+    var selectAccountUserIDReceivedInvocations: [String] {
+        get { selectAccountUserIDReceivedInvocationsLock.withLock { selectAccountUserIDUnderlyingReceivedInvocations } }
+        set { selectAccountUserIDReceivedInvocationsLock.withLock { selectAccountUserIDUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var selectAccountUserIDClosure: ((String) -> Void)?
+
+    func selectAccount(userID: String) {
+        selectAccountUserIDCallsCountLock.withLock { selectAccountUserIDUnderlyingCallsCount += 1 }
+        selectAccountUserIDReceivedUserID = userID
+        selectAccountUserIDReceivedInvocationsLock.withLock { selectAccountUserIDUnderlyingReceivedInvocations.append(userID) }
+        selectAccountUserIDClosure?(userID)
+    }
+    //MARK: - logout
+
+    private let logoutUserIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var logoutUserIDUnderlyingCallsCount = 0
+    var logoutUserIDCallsCount: Int {
+        get { logoutUserIDCallsCountLock.withLock { logoutUserIDUnderlyingCallsCount } }
+        set { logoutUserIDCallsCountLock.withLock { logoutUserIDUnderlyingCallsCount = newValue } }
+    }
+    var logoutUserIDCalled: Bool {
+        return logoutUserIDCallsCount > 0
+    }
+    private let logoutUserIDReceivedUserIDLock = NSLock()
+    private nonisolated(unsafe) var logoutUserIDUnderlyingReceivedUserID: String?
+    var logoutUserIDReceivedUserID: String? {
+        get { logoutUserIDReceivedUserIDLock.withLock { logoutUserIDUnderlyingReceivedUserID } }
+        set { logoutUserIDReceivedUserIDLock.withLock { logoutUserIDUnderlyingReceivedUserID = newValue } }
+    }
+    private let logoutUserIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var logoutUserIDUnderlyingReceivedInvocations: [String] = []
+    var logoutUserIDReceivedInvocations: [String] {
+        get { logoutUserIDReceivedInvocationsLock.withLock { logoutUserIDUnderlyingReceivedInvocations } }
+        set { logoutUserIDReceivedInvocationsLock.withLock { logoutUserIDUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var logoutUserIDClosure: ((String) async -> Void)?
+
+    @concurrent func logout(userID: String) async {
+        logoutUserIDCallsCountLock.withLock { logoutUserIDUnderlyingCallsCount += 1 }
+        logoutUserIDReceivedUserID = userID
+        logoutUserIDReceivedInvocationsLock.withLock { logoutUserIDUnderlyingReceivedInvocations.append(userID) }
+        await logoutUserIDClosure?(userID)
+    }
+    //MARK: - logoutAll
+
+    private let logoutAllCallsCountLock = NSLock()
+    private nonisolated(unsafe) var logoutAllUnderlyingCallsCount = 0
+    var logoutAllCallsCount: Int {
+        get { logoutAllCallsCountLock.withLock { logoutAllUnderlyingCallsCount } }
+        set { logoutAllCallsCountLock.withLock { logoutAllUnderlyingCallsCount = newValue } }
+    }
+    var logoutAllCalled: Bool {
+        return logoutAllCallsCount > 0
+    }
+    nonisolated(unsafe) var logoutAllClosure: (() async -> Void)?
+
+    @concurrent func logoutAll() async {
+        logoutAllCallsCountLock.withLock { logoutAllUnderlyingCallsCount += 1 }
+        await logoutAllClosure?()
+    }
+    //MARK: - remove
+
+    private let removeUserIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var removeUserIDUnderlyingCallsCount = 0
+    var removeUserIDCallsCount: Int {
+        get { removeUserIDCallsCountLock.withLock { removeUserIDUnderlyingCallsCount } }
+        set { removeUserIDCallsCountLock.withLock { removeUserIDUnderlyingCallsCount = newValue } }
+    }
+    var removeUserIDCalled: Bool {
+        return removeUserIDCallsCount > 0
+    }
+    private let removeUserIDReceivedUserIDLock = NSLock()
+    private nonisolated(unsafe) var removeUserIDUnderlyingReceivedUserID: String?
+    var removeUserIDReceivedUserID: String? {
+        get { removeUserIDReceivedUserIDLock.withLock { removeUserIDUnderlyingReceivedUserID } }
+        set { removeUserIDReceivedUserIDLock.withLock { removeUserIDUnderlyingReceivedUserID = newValue } }
+    }
+    private let removeUserIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var removeUserIDUnderlyingReceivedInvocations: [String] = []
+    var removeUserIDReceivedInvocations: [String] {
+        get { removeUserIDReceivedInvocationsLock.withLock { removeUserIDUnderlyingReceivedInvocations } }
+        set { removeUserIDReceivedInvocationsLock.withLock { removeUserIDUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var removeUserIDClosure: ((String) -> Void)?
+
+    func remove(userID: String) {
+        removeUserIDCallsCountLock.withLock { removeUserIDUnderlyingCallsCount += 1 }
+        removeUserIDReceivedUserID = userID
+        removeUserIDReceivedInvocationsLock.withLock { removeUserIDUnderlyingReceivedInvocations.append(userID) }
+        removeUserIDClosure?(userID)
+    }
+    //MARK: - reset
+
+    private let resetCallsCountLock = NSLock()
+    private nonisolated(unsafe) var resetUnderlyingCallsCount = 0
+    var resetCallsCount: Int {
+        get { resetCallsCountLock.withLock { resetUnderlyingCallsCount } }
+        set { resetCallsCountLock.withLock { resetUnderlyingCallsCount = newValue } }
+    }
+    var resetCalled: Bool {
+        return resetCallsCount > 0
+    }
+    nonisolated(unsafe) var resetClosure: (() -> Void)?
+
+    func reset() {
+        resetCallsCountLock.withLock { resetUnderlyingCallsCount += 1 }
+        resetClosure?()
+    }
+    //MARK: - resumeServices
+
+    private let resumeServicesCallsCountLock = NSLock()
+    private nonisolated(unsafe) var resumeServicesUnderlyingCallsCount = 0
+    var resumeServicesCallsCount: Int {
+        get { resumeServicesCallsCountLock.withLock { resumeServicesUnderlyingCallsCount } }
+        set { resumeServicesCallsCountLock.withLock { resumeServicesUnderlyingCallsCount = newValue } }
+    }
+    var resumeServicesCalled: Bool {
+        return resumeServicesCallsCount > 0
+    }
+    nonisolated(unsafe) var resumeServicesClosure: (() async -> Void)?
+
+    @concurrent func resumeServices() async {
+        resumeServicesCallsCountLock.withLock { resumeServicesUnderlyingCallsCount += 1 }
+        await resumeServicesClosure?()
+    }
+    //MARK: - pauseServices
+
+    private let pauseServicesCallsCountLock = NSLock()
+    private nonisolated(unsafe) var pauseServicesUnderlyingCallsCount = 0
+    var pauseServicesCallsCount: Int {
+        get { pauseServicesCallsCountLock.withLock { pauseServicesUnderlyingCallsCount } }
+        set { pauseServicesCallsCountLock.withLock { pauseServicesUnderlyingCallsCount = newValue } }
+    }
+    var pauseServicesCalled: Bool {
+        return pauseServicesCallsCount > 0
+    }
+    nonisolated(unsafe) var pauseServicesClosure: (() async -> Void)?
+
+    @concurrent func pauseServices() async {
+        pauseServicesCallsCountLock.withLock { pauseServicesUnderlyingCallsCount += 1 }
+        await pauseServicesClosure?()
+    }
+    //MARK: - configurePresence
+
+    private let configurePresenceSendImmediatelyCallsCountLock = NSLock()
+    private nonisolated(unsafe) var configurePresenceSendImmediatelyUnderlyingCallsCount = 0
+    var configurePresenceSendImmediatelyCallsCount: Int {
+        get { configurePresenceSendImmediatelyCallsCountLock.withLock { configurePresenceSendImmediatelyUnderlyingCallsCount } }
+        set { configurePresenceSendImmediatelyCallsCountLock.withLock { configurePresenceSendImmediatelyUnderlyingCallsCount = newValue } }
+    }
+    var configurePresenceSendImmediatelyCalled: Bool {
+        return configurePresenceSendImmediatelyCallsCount > 0
+    }
+    private let configurePresenceSendImmediatelyReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var configurePresenceSendImmediatelyUnderlyingReceivedArguments: (presence: ClientProxyPresence, sendImmediately: Bool)?
+    var configurePresenceSendImmediatelyReceivedArguments: (presence: ClientProxyPresence, sendImmediately: Bool)? {
+        get { configurePresenceSendImmediatelyReceivedArgumentsLock.withLock { configurePresenceSendImmediatelyUnderlyingReceivedArguments } }
+        set { configurePresenceSendImmediatelyReceivedArgumentsLock.withLock { configurePresenceSendImmediatelyUnderlyingReceivedArguments = newValue } }
+    }
+    private let configurePresenceSendImmediatelyReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var configurePresenceSendImmediatelyUnderlyingReceivedInvocations: [(presence: ClientProxyPresence, sendImmediately: Bool)] = []
+    var configurePresenceSendImmediatelyReceivedInvocations: [(presence: ClientProxyPresence, sendImmediately: Bool)] {
+        get { configurePresenceSendImmediatelyReceivedInvocationsLock.withLock { configurePresenceSendImmediatelyUnderlyingReceivedInvocations } }
+        set { configurePresenceSendImmediatelyReceivedInvocationsLock.withLock { configurePresenceSendImmediatelyUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var configurePresenceSendImmediatelyClosure: ((ClientProxyPresence, Bool) async -> Void)?
+
+    @concurrent func configurePresence(_ presence: ClientProxyPresence, sendImmediately: Bool) async {
+        configurePresenceSendImmediatelyCallsCountLock.withLock { configurePresenceSendImmediatelyUnderlyingCallsCount += 1 }
+        configurePresenceSendImmediatelyReceivedArguments = (presence: presence, sendImmediately: sendImmediately)
+        configurePresenceSendImmediatelyReceivedInvocationsLock.withLock { configurePresenceSendImmediatelyUnderlyingReceivedInvocations.append((presence: presence, sendImmediately: sendImmediately)) }
+        await configurePresenceSendImmediatelyClosure?(presence, sendImmediately)
+    }
+    //MARK: - startSearchBackfill
+
+    private let startSearchBackfillStrategyCallsCountLock = NSLock()
+    private nonisolated(unsafe) var startSearchBackfillStrategyUnderlyingCallsCount = 0
+    var startSearchBackfillStrategyCallsCount: Int {
+        get { startSearchBackfillStrategyCallsCountLock.withLock { startSearchBackfillStrategyUnderlyingCallsCount } }
+        set { startSearchBackfillStrategyCallsCountLock.withLock { startSearchBackfillStrategyUnderlyingCallsCount = newValue } }
+    }
+    var startSearchBackfillStrategyCalled: Bool {
+        return startSearchBackfillStrategyCallsCount > 0
+    }
+    private let startSearchBackfillStrategyReceivedStrategyLock = NSLock()
+    private nonisolated(unsafe) var startSearchBackfillStrategyUnderlyingReceivedStrategy: SearchBackfillStrategy?
+    var startSearchBackfillStrategyReceivedStrategy: SearchBackfillStrategy? {
+        get { startSearchBackfillStrategyReceivedStrategyLock.withLock { startSearchBackfillStrategyUnderlyingReceivedStrategy } }
+        set { startSearchBackfillStrategyReceivedStrategyLock.withLock { startSearchBackfillStrategyUnderlyingReceivedStrategy = newValue } }
+    }
+    private let startSearchBackfillStrategyReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var startSearchBackfillStrategyUnderlyingReceivedInvocations: [SearchBackfillStrategy] = []
+    var startSearchBackfillStrategyReceivedInvocations: [SearchBackfillStrategy] {
+        get { startSearchBackfillStrategyReceivedInvocationsLock.withLock { startSearchBackfillStrategyUnderlyingReceivedInvocations } }
+        set { startSearchBackfillStrategyReceivedInvocationsLock.withLock { startSearchBackfillStrategyUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var startSearchBackfillStrategyClosure: ((SearchBackfillStrategy) -> Void)?
+
+    func startSearchBackfill(strategy: SearchBackfillStrategy) {
+        startSearchBackfillStrategyCallsCountLock.withLock { startSearchBackfillStrategyUnderlyingCallsCount += 1 }
+        startSearchBackfillStrategyReceivedStrategy = strategy
+        startSearchBackfillStrategyReceivedInvocationsLock.withLock { startSearchBackfillStrategyUnderlyingReceivedInvocations.append(strategy) }
+        startSearchBackfillStrategyClosure?(strategy)
+    }
+    //MARK: - stopSearchBackfill
+
+    private let stopSearchBackfillCallsCountLock = NSLock()
+    private nonisolated(unsafe) var stopSearchBackfillUnderlyingCallsCount = 0
+    var stopSearchBackfillCallsCount: Int {
+        get { stopSearchBackfillCallsCountLock.withLock { stopSearchBackfillUnderlyingCallsCount } }
+        set { stopSearchBackfillCallsCountLock.withLock { stopSearchBackfillUnderlyingCallsCount = newValue } }
+    }
+    var stopSearchBackfillCalled: Bool {
+        return stopSearchBackfillCallsCount > 0
+    }
+    nonisolated(unsafe) var stopSearchBackfillClosure: (() -> Void)?
+
+    func stopSearchBackfill() {
+        stopSearchBackfillCallsCountLock.withLock { stopSearchBackfillUnderlyingCallsCount += 1 }
+        stopSearchBackfillClosure?()
+    }
+}
+nonisolated class UserSessionMigratorMock: UserSessionMigratorProtocol, @unchecked Sendable {
+
+    //MARK: - migrate
+
+    private let migrateCallsCountLock = NSLock()
+    private nonisolated(unsafe) var migrateUnderlyingCallsCount = 0
+    var migrateCallsCount: Int {
+        get { migrateCallsCountLock.withLock { migrateUnderlyingCallsCount } }
+        set { migrateCallsCountLock.withLock { migrateUnderlyingCallsCount = newValue } }
+    }
+    var migrateCalled: Bool {
+        return migrateCallsCount > 0
+    }
+    private let migrateReceivedUserSessionLock = NSLock()
+    private nonisolated(unsafe) var migrateUnderlyingReceivedUserSession: UserSessionProtocol?
+    var migrateReceivedUserSession: UserSessionProtocol? {
+        get { migrateReceivedUserSessionLock.withLock { migrateUnderlyingReceivedUserSession } }
+        set { migrateReceivedUserSessionLock.withLock { migrateUnderlyingReceivedUserSession = newValue } }
+    }
+    private let migrateReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var migrateUnderlyingReceivedInvocations: [UserSessionProtocol] = []
+    var migrateReceivedInvocations: [UserSessionProtocol] {
+        get { migrateReceivedInvocationsLock.withLock { migrateUnderlyingReceivedInvocations } }
+        set { migrateReceivedInvocationsLock.withLock { migrateUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var migrateClosure: ((UserSessionProtocol) async -> Void)?
+
+    @concurrent func migrate(_ userSession: UserSessionProtocol) async {
+        migrateCallsCountLock.withLock { migrateUnderlyingCallsCount += 1 }
+        migrateReceivedUserSession = userSession
+        migrateReceivedInvocationsLock.withLock { migrateUnderlyingReceivedInvocations.append(userSession) }
+        await migrateClosure?(userSession)
+    }
+    //MARK: - markAsMigrated
+
+    private let markAsMigratedCallsCountLock = NSLock()
+    private nonisolated(unsafe) var markAsMigratedUnderlyingCallsCount = 0
+    var markAsMigratedCallsCount: Int {
+        get { markAsMigratedCallsCountLock.withLock { markAsMigratedUnderlyingCallsCount } }
+        set { markAsMigratedCallsCountLock.withLock { markAsMigratedUnderlyingCallsCount = newValue } }
+    }
+    var markAsMigratedCalled: Bool {
+        return markAsMigratedCallsCount > 0
+    }
+    private let markAsMigratedReceivedUserSessionLock = NSLock()
+    private nonisolated(unsafe) var markAsMigratedUnderlyingReceivedUserSession: UserSessionProtocol?
+    var markAsMigratedReceivedUserSession: UserSessionProtocol? {
+        get { markAsMigratedReceivedUserSessionLock.withLock { markAsMigratedUnderlyingReceivedUserSession } }
+        set { markAsMigratedReceivedUserSessionLock.withLock { markAsMigratedUnderlyingReceivedUserSession = newValue } }
+    }
+    private let markAsMigratedReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var markAsMigratedUnderlyingReceivedInvocations: [UserSessionProtocol] = []
+    var markAsMigratedReceivedInvocations: [UserSessionProtocol] {
+        get { markAsMigratedReceivedInvocationsLock.withLock { markAsMigratedUnderlyingReceivedInvocations } }
+        set { markAsMigratedReceivedInvocationsLock.withLock { markAsMigratedUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var markAsMigratedClosure: ((UserSessionProtocol) -> Void)?
+
+    func markAsMigrated(_ userSession: UserSessionProtocol) {
+        markAsMigratedCallsCountLock.withLock { markAsMigratedUnderlyingCallsCount += 1 }
+        markAsMigratedReceivedUserSession = userSession
+        markAsMigratedReceivedInvocationsLock.withLock { markAsMigratedUnderlyingReceivedInvocations.append(userSession) }
+        markAsMigratedClosure?(userSession)
+    }
+}
 nonisolated class UserSessionMock: UserSessionProtocol, @unchecked Sendable {
     var clientProxy: ClientProxyProtocol {
         get { return underlyingClientProxy }
