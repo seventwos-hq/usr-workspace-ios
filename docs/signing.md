@@ -1,7 +1,7 @@
 # Signing configuration (Seventwos)
 
-No team ID, certificate, profile or key is committed. The Apple Developer team
-and certificates are held by Alvin; supply them locally or in release automation.
+No team ID, certificate, profile, or key is committed. The project owner or
+designated maintainers supply signing identities locally or through release automation.
 
 ## Variables (defined in `app.yml`, consumed by all targets)
 

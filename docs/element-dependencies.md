@@ -20,7 +20,7 @@ Sources: app pins are in `project.yml` (`packages:`) and resolved in `Seventwos.
 
 | Package | URL | Pin | What it is | Recommendation |
 |---|---|---|---|---|
-| swift-command-line-tools | github.com/element-hq/swift-command-line-tools.git | `branch: main` (resolved `e1e7939200f4`) | Helper library for the `tools` CLI | Floating branch: change to `revision:` (or fork into the openclaw org). `Package.resolved` currently holds the lock, but any re-resolve moves it. Replaceable (small helper code). |
+| swift-command-line-tools | github.com/element-hq/swift-command-line-tools.git | `branch: main` (resolved `e1e7939200f4`) | Helper library for the `tools` CLI | Floating branch: change to `revision:` (or maintain a controlled fork). `Package.resolved` currently holds the lock, but any re-resolve moves it. Replaceable (small helper code). |
 
 ## In-repo code of Element origin (not fetched)
 
@@ -37,7 +37,7 @@ Sources: app pins are in `project.yml` (`packages:`) and resolved in `Seventwos.
 1. All Element-sourced app packages use exact versions, and the resolved file records revisions. Pins are reproducible as long as upstream tags are not moved. SwiftPM does not verify revision on its own against `project.yml`; consider using `revision:` for the binary-bearing packages.
 2. Only `swift-command-line-tools` floats (`branch: main`).
 3. Binary xcframework checksums are inside upstream wrapper Package.swift files and were not reviewed here (no network fetch). Follow-up: record each binary target URL and checksum.
-4. Hosting risk: every source is on GitHub under element-hq or matrix-org. Mirroring pinned revisions into Forgejo would remove the external availability dependency.
+4. Hosting risk: every source is on GitHub under element-hq or matrix-org. Mirroring pinned revisions to an approved, independently operated source could reduce the external availability dependency.
 
 ## Cannot replace (without losing the feature)
 
