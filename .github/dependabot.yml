@@ -1,0 +1,45 @@
+version: 2
+updates:
+  - package-ecosystem: swift
+    directory: "/"
+    schedule:
+      interval: weekly
+    target-branch: main
+    groups:
+      swift-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: swift
+    directory: "/compound-ios"
+    schedule:
+      interval: weekly
+    target-branch: main
+    groups:
+      compound-swift-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: swift
+    directory: "/Components/BuildExtensions"
+    schedule:
+      interval: weekly
+    target-branch: main
+    groups:
+      build-extensions-swift-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    target-branch: main
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
