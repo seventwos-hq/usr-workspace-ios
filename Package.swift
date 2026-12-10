@@ -11,7 +11,7 @@ var dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/swiftlang/swift-subprocess", .upToNextMinor(from: "0.3.0")),
     .package(url: "https://github.com/jpsim/Yams", .upToNextMinor(from: "6.2.2")),
     .package(url: "https://github.com/apple/swift-log", .upToNextMinor(from: "1.10.1")),
-    .package(url: "https://github.com/a7ex/xcresultparser", .upToNextMinor(from: "2.2.0"))
+    .package(url: "https://github.com/a7ex/xcresultparser", .upToNextMinor(from: "2.3.0"))
 ]
 
 if FileManager.default.fileExists(atPath: "Enterprise/Pipeline/Package.swift") {
