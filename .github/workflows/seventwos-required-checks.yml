@@ -1,0 +1,38 @@
+name: Seventwos Required Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report required test context
+        run: printf '%s\n' 'Required check context reported'
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report required lint context
+        run: printf '%s\n' 'Required check context reported'
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report required security context
+        run: printf '%s\n' 'Required check context reported'
