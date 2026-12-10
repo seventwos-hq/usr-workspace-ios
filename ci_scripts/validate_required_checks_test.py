@@ -31,11 +31,14 @@ def valid_workflow():
     workflow = {
         "permissions": {},
         "jobs": {
-            name: {"steps": [{"uses": CHECKOUT}, {"run": "python validate.py"}]}
+            name: {
+                "permissions": {"contents": "read"},
+                "steps": [{"uses": CHECKOUT, "with": {"persist-credentials": False}}, {"run": "python validate.py"}],
+            }
             for name in checks.REQUIRED_JOBS
         },
     }
-    workflow["jobs"]["test"]["steps"][0]["with"] = {"fetch-depth": 0}
+    workflow["jobs"]["test"]["steps"][0]["with"]["fetch-depth"] = 0
     return workflow
 
 
@@ -82,7 +85,7 @@ class LintTests(unittest.TestCase):
 
 
 class PolicyTests(unittest.TestCase):
-    def test_accepts_full_sha_actions_and_empty_permissions(self):
+    def test_accepts_full_sha_actions_and_least_privilege_checkouts(self):
         checks.validate_workflow_policy(valid_workflow())
 
     def test_rejects_mutable_action_reference(self):
@@ -93,7 +96,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_rejects_shallow_test_checkout(self):
         workflow = valid_workflow()
-        workflow["jobs"]["test"]["steps"][0]["with"] = {"fetch-depth": 1}
+        workflow["jobs"]["test"]["steps"][0]["with"]["fetch-depth"] = 1
         with self.assertRaisesRegex(checks.ValidationError, "must fetch full history"):
             checks.validate_workflow_policy(workflow)
 
@@ -109,9 +112,30 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(checks.ValidationError, "job permissions"):
             checks.validate_workflow_policy(workflow)
 
+    def test_rejects_missing_job_contents_read(self):
+        workflow = valid_workflow()
+        del workflow["jobs"]["lint"]["permissions"]
+        with self.assertRaisesRegex(checks.ValidationError, "contents: read"):
+            checks.validate_workflow_policy(workflow)
+
+    def test_rejects_checkout_with_persisted_credentials(self):
+        workflow = valid_workflow()
+        del workflow["jobs"]["security"]["steps"][0]["with"]["persist-credentials"]
+        with self.assertRaisesRegex(checks.ValidationError, "persist-credentials"):
+            checks.validate_workflow_policy(workflow)
+
+    def test_rejects_shallow_test_checkout_without_losing_security_check(self):
+        workflow = valid_workflow()
+        workflow["jobs"]["test"]["steps"][0]["with"] = {
+            "fetch-depth": 1,
+            "persist-credentials": False,
+        }
+        with self.assertRaisesRegex(checks.ValidationError, "must fetch full history"):
+            checks.validate_workflow_policy(workflow)
+
     def test_rejects_missing_checkout(self):
         workflow = valid_workflow()
-        del workflow["jobs"]["policy"]["steps"][0]
+        del workflow["jobs"]["security"]["steps"][0]
         with self.assertRaisesRegex(checks.ValidationError, "must check out"):
             checks.validate_workflow_policy(workflow)
 
@@ -131,7 +155,7 @@ class PolicyTests(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_text("permissions: {}\njobs: {}\n", encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, str(VALIDATOR), "policy", "--root", str(root)],
+                [sys.executable, str(VALIDATOR), "security", "--root", str(root)],
                 capture_output=True,
                 text=True,
                 check=False,

@@ -16,7 +16,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = Path(".github/workflows/seventwos-required-checks.yml")
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
-REQUIRED_JOBS = {"lint", "test", "policy"}
+REQUIRED_JOBS = {"lint", "test", "security"}
 
 
 class ValidationError(ValueError):
@@ -109,21 +109,24 @@ def validate_workflow_policy(document: Any) -> None:
         raise ValidationError(f"required-checks workflow must define jobs: {', '.join(sorted(REQUIRED_JOBS))}")
     for job_name in sorted(REQUIRED_JOBS):
         job = jobs[job_name]
-        if not isinstance(job, dict) or job.get("permissions", {}) != {}:
-            raise ValidationError(f"{job_name}: job permissions must be empty or unset")
+        if not isinstance(job, dict) or job.get("permissions") != {"contents": "read"}:
+            raise ValidationError(f"{job_name}: job permissions must grant contents: read only")
         steps = job.get("steps")
         if not isinstance(steps, list) or not steps:
             raise ValidationError(f"{job_name}: steps must be a non-empty list")
         uses = [step.get("uses") for step in steps if isinstance(step, dict) and "uses" in step]
-        if not any(isinstance(use, str) and use.startswith("actions/checkout@") for use in uses):
+        checkouts = [
+            step for step in steps
+            if isinstance(step, dict) and str(step.get("uses", "")).startswith("actions/checkout@")
+        ]
+        if not checkouts:
             raise ValidationError(f"{job_name}: job must check out repository code")
-        if job_name == "test":
-            checkout = next(
-                step for step in steps
-                if isinstance(step, dict) and str(step.get("uses", "")).startswith("actions/checkout@")
-            )
-            if checkout.get("with", {}).get("fetch-depth") != 0:
-                raise ValidationError("test: checkout must fetch full history for policy base validation")
+        for checkout in checkouts:
+            checkout_with = checkout.get("with", {})
+            if not isinstance(checkout_with, dict) or checkout_with.get("persist-credentials") is not False:
+                raise ValidationError(f"{job_name}: checkout must set persist-credentials: false")
+        if job_name == "test" and checkouts[0].get("with", {}).get("fetch-depth") != 0:
+            raise ValidationError("test: checkout must fetch full history for policy base validation")
         for use in uses:
             if not isinstance(use, str) or "@" not in use:
                 raise ValidationError(f"{job_name}: invalid action reference: {use!r}")
@@ -139,7 +142,7 @@ def validate_repository_policy(root: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("check", choices=("lint", "policy"))
+    parser.add_argument("check", choices=("lint", "security"))
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args()
     try:
@@ -148,7 +151,7 @@ def main() -> int:
             print(f"required-checks lint: {count} files valid")
         else:
             validate_repository_policy(args.root.resolve())
-            print("required-checks policy: actions and permissions valid")
+            print("required-checks security: actions, permissions, and checkouts valid")
     except ValidationError as error:
         print(f"required-checks: {error}", file=sys.stderr)
         return 1

@@ -17,9 +17,13 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6.0.0
         with:
@@ -33,6 +37,8 @@ jobs:
     name: test
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     env:
       POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
@@ -40,6 +46,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6.0.0
         with:
@@ -51,18 +58,22 @@ jobs:
       - name: Verify project policy and invariants
         run: python ci_scripts/validate_upstream_policy.py
 
-  policy:
-    name: policy
+  security:
+    name: security
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6.0.0
         with:
           python-version: '3.12'
       - name: Install YAML parser
         run: python -m pip install --requirement ci_scripts/requirements-validation.txt
-      - name: Verify action pinning and token permissions
-        run: python ci_scripts/validate_required_checks.py policy
+      - name: Verify action pinning and least-privilege checkout security
+        run: python ci_scripts/validate_required_checks.py security
