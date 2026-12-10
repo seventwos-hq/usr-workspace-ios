@@ -39,8 +39,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-    env:
-      POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +54,8 @@ jobs:
       - name: Run repository validation unit tests
         run: python -m unittest discover -s ci_scripts -p '*_test.py' -v
       - name: Verify project policy and invariants
+        env:
+          POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python ci_scripts/validate_upstream_policy.py
 
   security:

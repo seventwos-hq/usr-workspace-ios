@@ -60,11 +60,17 @@ class UpstreamPolicyValidatorTests(unittest.TestCase):
                 shutil.copy2(source, destination)
 
     def run_validator(self, root: Path, **environment: str) -> subprocess.CompletedProcess[str]:
+        env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"POLICY_BASE_SHA", "GITHUB_EVENT_NAME"}
+        }
+        env.update(environment)
         return subprocess.run(
             [sys.executable, str(VALIDATOR), "--root", str(root)],
             text=True,
             capture_output=True,
-            env=os.environ | environment,
+            env=env,
             check=False,
         )
 
@@ -258,6 +264,50 @@ class UpstreamPolicyValidatorTests(unittest.TestCase):
                 policy.validate_ledger_base(root, destination, base, True)
             with self.assertRaises(SystemExit):
                 policy.validate_ledger_base(root, destination, "", True)
+
+    def test_run_validator_ignores_inherited_ci_policy_env(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copy_repository_files(root)
+            workflow = root / ".github/workflows/upstream-assessment.yml"
+            workflow.write_text(
+                workflow.read_text(encoding="utf-8").replace(
+                    "  assess:\n    runs-on:",
+                    "  assess:\n    permissions:\n      contents: write\n    runs-on:",
+                ),
+                encoding="utf-8",
+            )
+            with patch.dict(
+                os.environ,
+                {"POLICY_BASE_SHA": "deadbeef", "GITHUB_EVENT_NAME": "pull_request"},
+                clear=False,
+            ):
+                result = self.run_validator(root)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("effective permissions", result.stderr)
+
+                explicit = self.run_validator(root, POLICY_BASE_SHA="deadbeef")
+                self.assertNotEqual(explicit.returncode, 0)
+                self.assertIn("cannot inspect policy base deadbeef", explicit.stderr)
+
+                os.environ.pop("POLICY_BASE_SHA", None)
+                repo_result = self.run_validator(ROOT)
+                self.assertEqual(repo_result.returncode, 0, repo_result.stderr)
+
+    def test_required_checks_workflow_scopes_policy_base_sha_to_policy_step(self) -> None:
+        workflow = policy.read_yaml(ROOT / ".github/workflows/seventwos-required-checks.yml")
+        test_job = workflow["jobs"]["test"]
+        self.assertNotIn("POLICY_BASE_SHA", test_job.get("env") or {})
+        policy_steps = [
+            step
+            for step in test_job["steps"]
+            if isinstance(step, dict) and "validate_upstream_policy.py" in str(step.get("run", ""))
+        ]
+        self.assertEqual(len(policy_steps), 1)
+        self.assertEqual(
+            (policy_steps[0].get("env") or {}).get("POLICY_BASE_SHA"),
+            "${{ github.event.pull_request.base.sha || github.event.before }}",
+        )
 
 
 if __name__ == "__main__":
