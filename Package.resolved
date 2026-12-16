@@ -1,5 +1,5 @@
 {
-  "originHash" : "cfeff3c2502ad45a053722a1803f2535bea4e1ea070049908ac73e20514de79a",
+  "originHash" : "a48148d2a27cdb6af17fdc14bca94fd40103f4c6dd01c179b33a01d6f2dceb3e",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -47,12 +47,21 @@
       }
     },
     {
+      "identity" : "swiftlintplugins",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SimplyDanny/SwiftLintPlugins",
+      "state" : {
+        "revision" : "ef7d692fc6706e8f5628e26bcafaefa445c58a97",
+        "version" : "0.65.1"
+      }
+    },
+    {
       "identity" : "xcresultparser",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/a7ex/xcresultparser",
       "state" : {
-        "revision" : "95ca65d0bd56250ccd16331f5b0480a1a2c0c5e9",
-        "version" : "2.2.0"
+        "revision" : "9fbd2aacb4ecafa1e5b9e0abb0ac3ec5f3c10ead",
+        "version" : "2.3.0"
       }
     },
     {
