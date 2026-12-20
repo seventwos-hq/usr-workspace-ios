@@ -9,8 +9,8 @@ var dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/element-hq/swift-command-line-tools.git", branch: "main"),
     // .package(path: "../swift-command-line-tools"),
     .package(url: "https://github.com/swiftlang/swift-subprocess", .upToNextMinor(from: "1.0.3")),
-    .package(url: "https://github.com/jpsim/Yams", .upToNextMinor(from: "6.3.0")),
-    .package(url: "https://github.com/apple/swift-log", .upToNextMinor(from: "1.17.2")),
+    .package(url: "https://github.com/jpsim/Yams", .upToNextMinor(from: "6.4.1")),
+    .package(url: "https://github.com/apple/swift-log", .upToNextMinor(from: "1.18.0")),
     .package(url: "https://github.com/a7ex/xcresultparser", .upToNextMinor(from: "2.3.0"))
 ]
 
